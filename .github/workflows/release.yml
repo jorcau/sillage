@@ -89,4 +89,4 @@ jobs:
             "dist/$ASSET" "dist/$ASSET.sha256" \
             --verify-tag --title "Sillage $VERSION" \
             --notes-file "$RUNNER_TEMP/notes.md" --generate-notes \
-            "${PRERELEASE[@]}"
+            ${PRERELEASE[@]+"${PRERELEASE[@]}"}

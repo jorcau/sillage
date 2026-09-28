@@ -14,4 +14,4 @@ fi
 swift test --package-path "$PROJECT_DIR" --scratch-path "$BUILD_PATH" \
     --cache-path "$BUILD_PATH/cache" --config-path "$BUILD_PATH/config" --security-path "$BUILD_PATH/security" \
     --build-system native --disable-sandbox --disable-xctest --enable-swift-testing \
-    --configuration release "${TEST_FLAGS[@]}"
+    --configuration release ${TEST_FLAGS[@]+"${TEST_FLAGS[@]}"}
