@@ -1,0 +1,92 @@
+name: Release
+
+# Push a tag matching Resources/Info.plist (e.g. v0.5.2) to publish a GitHub release.
+# A manual run builds and uploads the app as a workflow artifact without publishing.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Resolve version
+        id: version
+        run: |
+          VERSION="$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' Resources/Info.plist)"
+          BUILD="$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' Resources/Info.plist)"
+          if [ "$GITHUB_REF_TYPE" = "tag" ] && [ "$GITHUB_REF_NAME" != "v$VERSION" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match CFBundleShortVersionString $VERSION"
+            exit 1
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "build=$BUILD" >> "$GITHUB_OUTPUT"
+          echo "asset=Sillage-$VERSION-macOS-arm64.zip" >> "$GITHUB_OUTPUT"
+
+      - name: Swift tests
+        run: bash scripts/test.sh
+
+      - name: Web tests
+        run: npm run test:web
+
+      - name: Build app
+        run: bash scripts/build-app.sh
+
+      - name: Package
+        working-directory: dist
+        run: |
+          ditto -c -k --sequesterRsrc --keepParent Sillage.app "${{ steps.version.outputs.asset }}"
+          shasum -a 256 "${{ steps.version.outputs.asset }}" > "${{ steps.version.outputs.asset }}.sha256"
+          cat "${{ steps.version.outputs.asset }}.sha256"
+
+      - name: Upload workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Sillage-${{ steps.version.outputs.version }}
+          path: |
+            dist/${{ steps.version.outputs.asset }}
+            dist/${{ steps.version.outputs.asset }}.sha256
+
+      - name: Publish GitHub release
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+          BUILD: ${{ steps.version.outputs.build }}
+          ASSET: ${{ steps.version.outputs.asset }}
+        run: |
+          PRERELEASE=()
+          case "$GITHUB_REF_NAME" in *-*) PRERELEASE=(--prerelease) ;; esac
+          cat > "$RUNNER_TEMP/notes.md" <<EOF
+          Sillage $VERSION (build $BUILD) for Apple Silicon, macOS 14.2 or later.
+
+          This build is signed ad hoc and not notarized. After unzipping, remove the quarantine flag before the first launch:
+
+          \`\`\`sh
+          xattr -dr com.apple.quarantine Sillage.app
+          \`\`\`
+          EOF
+          gh release create "$GITHUB_REF_NAME" \
+            "dist/$ASSET" "dist/$ASSET.sha256" \
+            --verify-tag --title "Sillage $VERSION" \
+            --notes-file "$RUNNER_TEMP/notes.md" --generate-notes \
+            "${PRERELEASE[@]}"

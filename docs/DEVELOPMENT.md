@@ -39,6 +39,19 @@ The probe checks packaged assets, pairing, unauthorized/foreign requests, traver
 
 The web renderer is plain JavaScript/CSS in `Sources/RemoteDisplay/Web`; no bundler is required. Rebuild the app and reload browser pages after changes. Test portrait and landscape layouts, background/foreground transitions, sharing revocation, and pairing a replacement link in an existing tab. Browser-size simulation does not replace tests on real iOS/Android devices.
 
+## Releases
+
+GitHub Actions publishes releases from `.github/workflows/release.yml`. Bump `CFBundleShortVersionString` and `CFBundleVersion` in `Resources/Info.plist`, commit, then push a matching tag:
+
+```sh
+git tag v0.5.2
+git push origin v0.5.2
+```
+
+The workflow checks the tag against `Info.plist`, runs the Swift and web tests, builds the app, and attaches `Sillage-<version>-macOS-arm64.zip` with its SHA-256 checksum to a release with generated notes. Tags containing a hyphen, such as `v0.6.0-beta.1`, are marked as prereleases. Running the workflow manually builds the archive as a workflow artifact without publishing.
+
+Release builds are signed ad hoc, not notarized. Users must remove the quarantine attribute after downloading.
+
 ## App icon
 
 The dashboard and app icon share the original waveform in SillageMark.swift. After changing its geometry or brand color, regenerate the committed icon assets on macOS:
