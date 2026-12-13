@@ -156,7 +156,8 @@ public final class RemoteDisplayServer: @unchecked Sendable {
         let files = ["/": "index.html", "/index.html": "index.html", "/app.js": "app.js", "/renderer.js": "renderer.js",
                      "/styles.css": "styles.css", "/locales/en.json": "locales/en.json", "/locales/fr.json": "locales/fr.json",
                      "/manifest.webmanifest": "manifest.webmanifest", "/sw.js": "sw.js", "/icon.svg": "icon.svg",
-                     "/icon-192.png": "icon-192.png", "/icon-512.png": "icon-512.png", "/apple-touch-icon.png": "apple-touch-icon.png"]
+                     "/icon-192.png": "icon-192.png", "/icon-512.png": "icon-512.png", "/apple-touch-icon.png": "apple-touch-icon.png",
+                     "/icon-maskable-192.png": "icon-maskable-192.png", "/icon-maskable-512.png": "icon-maskable-512.png"]
         guard let name = files[request.path], let root = Self.webRoot,
               let data = try? Data(contentsOf: root.appendingPathComponent(name)) else { respond(peer, status: "404 Not Found"); return }
         let ext = (name as NSString).pathExtension
