@@ -12,6 +12,8 @@ const ASSETS = [
   "/icon-192.png",
   "/icon-512.png",
   "/apple-touch-icon.png",
+  "/icon-maskable-192.png",
+  "/icon-maskable-512.png",
   "/manifest.webmanifest",
 ];
 self.addEventListener("install", (event) =>
